@@ -12,39 +12,73 @@ FILES_TO_SAVE=(
     "auth.enc"
 )
 
+# --- 2. Hash-based version checking ---
+HASH_FILE="/hytale/data/.hytale_version_hash"
+TEMP_ZIP="/hytale/data/update.zip"
+
 echo "Checking for Hytale updates..."
 
-if hytale-downloader -patchline pre-release -download-path /hytale/data/update.zip; then
-    if [ -f "/hytale/data/update.zip" ]; then
-        echo "Update found! Starting Smart Update process..."
+# Télécharger la dernière version
+if hytale-downloader -patchline pre-release -download-path "$TEMP_ZIP"; then
+    if [ -f "$TEMP_ZIP" ]; then
+        # Calculer le hash du fichier téléchargé
+        NEW_HASH=$(sha256sum "$TEMP_ZIP" | cut -d' ' -f1)
+        echo "Downloaded file hash: $NEW_HASH"
         
-        # PASO A: COPIA DE SEGURIDAD (Backup)
-        echo "Backing up sensitive files..."
-        mkdir -p /tmp/hytale_backup
-        for file in "${FILES_TO_SAVE[@]}"; do
-            if [ -f "$file" ]; then
-                # Guardamos el archivo manteniendo su estructura de carpetas
-                cp --parents "$file" /tmp/hytale_backup/
-                echo "Saved: $file"
+        # Vérifier si nous avons déjà ce hash
+        if [ -f "$HASH_FILE" ]; then
+            OLD_HASH=$(cat "$HASH_FILE")
+            echo "Current version hash: $OLD_HASH"
+            
+            if [ "$NEW_HASH" == "$OLD_HASH" ]; then
+                echo "✓ No update needed - already running latest version"
+                rm "$TEMP_ZIP"
+                SKIP_UPDATE=true
+            else
+                echo "✓ New version detected - updating..."
+                SKIP_UPDATE=false
             fi
-        done
-
-        # PASO B: ACTUALIZAR (Sobrescribir todo con la nueva versión)
-        echo "Extracting game files..."
-        unzip -o /hytale/data/update.zip -d /hytale/data/
-        
-        # PASO C: RESTAURAR (Restore)
-        echo "Restoring sensitive files..."
-        if [ -d "/tmp/hytale_backup" ]; then
-            cp -r /tmp/hytale_backup/* .
-            rm -rf /tmp/hytale_backup
+        else
+            echo "✓ First installation detected - installing Hytale..."
+            SKIP_UPDATE=false
         fi
         
-        # Limpieza del zip
-        rm /hytale/data/update.zip
+        # Procéder à l'installation uniquement si nécessaire
+        if [ "$SKIP_UPDATE" != "true" ]; then
+            echo "Starting Smart Update process..."
+            
+            # PASO A: COPIA DE SEGURIDAD (Backup)
+            echo "Backing up sensitive files..."
+            mkdir -p /tmp/hytale_backup
+            for file in "${FILES_TO_SAVE[@]}"; do
+                if [ -f "$file" ]; then
+                    # Guardamos el archivo manteniendo su estructura de carpetas
+                    cp --parents "$file" /tmp/hytale_backup/
+                    echo "Saved: $file"
+                fi
+            done
+
+            # PASO B: ACTUALIZAR (Sobrescribir todo con la nueva versión)
+            echo "Extracting game files..."
+            unzip -o "$TEMP_ZIP" -d /hytale/data/
+            
+            # PASO C: RESTAURAR (Restore)
+            echo "Restoring sensitive files..."
+            if [ -d "/tmp/hytale_backup" ]; then
+                cp -r /tmp/hytale_backup/* .
+                rm -rf /tmp/hytale_backup
+            fi
+            
+            # Guardar el nuevo hash
+            echo "$NEW_HASH" > "$HASH_FILE"
+            echo "✓ Version hash saved"
+            
+            # Limpieza del zip
+            rm "$TEMP_ZIP"
+        fi
     fi
 else
-    echo "No update found or check skipped."
+    echo "Download failed or check skipped."
 fi
 
 # Crear directorio de logs

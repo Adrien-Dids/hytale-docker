@@ -85,7 +85,15 @@ Appuyez sur `Ctrl + P` puis `Ctrl + Q` pour laisser la console tourner en arriè
 
 ### Mises à jour Intelligentes
 
-Le serveur vérifie les mises à jour à chaque redémarrage. Il crée une sauvegarde temporaire de vos fichiers critiques (`configs.json`, `permissions.json`, `auth.enc`), met à jour le jeu, puis restaure vos fichiers.
+Le serveur vérifie les mises à jour à chaque redémarrage en utilisant un système de vérification par hash SHA256 :
+
+- **Optimisation :** Le serveur télécharge uniquement si une nouvelle version est disponible
+- **Détection automatique :** Compare le hash du fichier distant avec la version locale
+- **Première installation :** Télécharge automatiquement lors du premier démarrage
+- **Sauvegarde :** Crée une sauvegarde temporaire de vos fichiers critiques (`configs.json`, `permissions.json`, `auth.enc`) avant mise à jour
+- **Restauration :** Restaure automatiquement vos fichiers après la mise à jour
+
+Le hash de version est stocké dans `/hytale/data/.hytale_version_hash` pour référence future.
 
 ### Watchdog Anti-Crash
 
