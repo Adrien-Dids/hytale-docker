@@ -13,7 +13,7 @@ EXPOSE 5520/udp
 VOLUME /hytale/data
 
 # Default Environment Variables
-ENV RAM_MAX=4G
-ENV RAM_MIN=2G
+ENV RAM_MAX=8G
+ENV RAM_MIN=4G
 
 ENTRYPOINT ["/update_and_start.sh"]
